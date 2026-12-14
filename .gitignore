@@ -20,8 +20,10 @@ npm-debug.log*
 Thumbs.db
 
 # Unrelated sibling folders & archive in workspace root
-sdn-adaptive-security-dss.zip
-dwcl-paascu-dashboard.zip
+/*.zip
+/*.docx
+/~$*
+/IPQAO_Organizational_Structure.png
 dwcl-paascu-dashboard/
 gradesheet-generator/
 payroll-pms/

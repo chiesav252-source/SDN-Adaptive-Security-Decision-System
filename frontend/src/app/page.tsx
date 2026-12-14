@@ -18,8 +18,19 @@ import { TelemetryCharts } from "@/components/TelemetryCharts";
 import { TopologyGraph } from "@/components/TopologyGraph";
 import type { EvaluationSummary, TelemetryPayload, TopologyPresetId } from "@/types/sdn";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
-const WS_URL = API_BASE.replace(/^http/, "ws") + "/ws/telemetry";
+function getApiBase(): string {
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL;
+  }
+  if (typeof window !== "undefined") {
+    return `${window.location.protocol}//${window.location.hostname}:8000`;
+  }
+  return "http://127.0.0.1:8000";
+}
+
+function getWsUrl(): string {
+  return getApiBase().replace(/^http/, "ws") + "/ws/telemetry";
+}
 
 const ATTACK_OPTIONS = [
   { id: "NORMAL", label: "Normal Traffic" },
@@ -43,7 +54,7 @@ export default function DashboardPage() {
 
   const fetchState = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/state`);
+      const res = await fetch(`${getApiBase()}/api/state`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json: TelemetryPayload = await res.json();
       setData(json);
@@ -55,7 +66,7 @@ export default function DashboardPage() {
 
   const fetchEvaluation = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/evaluation`);
+      const res = await fetch(`${getApiBase()}/api/evaluation`);
       if (res.ok) {
         const json: EvaluationSummary = await res.json();
         setEvaluation(json);
@@ -72,7 +83,7 @@ export default function DashboardPage() {
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     const connect = () => {
       try {
-        const ws = new WebSocket(WS_URL);
+        const ws = new WebSocket(getWsUrl());
         wsRef.current = ws;
         ws.onopen = () => {
           setWsConnected(true);
@@ -106,7 +117,7 @@ export default function DashboardPage() {
   }, [fetchState, fetchEvaluation]);
 
   const sendControl = async (command: "start" | "pause" | "reset" | "step") => {
-    const res = await fetch(`${API_BASE}/api/simulation/control`, {
+    const res = await fetch(`${getApiBase()}/api/simulation/control`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ command }),
@@ -115,7 +126,7 @@ export default function DashboardPage() {
   };
 
   const triggerAttack = async (attackType: string, scenarioMode: "MANUAL" | "MIXED" = "MANUAL") => {
-    const res = await fetch(`${API_BASE}/api/simulation/attack`, {
+    const res = await fetch(`${getApiBase()}/api/simulation/attack`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -133,7 +144,7 @@ export default function DashboardPage() {
     decision_mode?: "AUTO_RL" | "HUMAN_IN_THE_LOOP";
     topology?: TopologyPresetId;
   }) => {
-    const res = await fetch(`${API_BASE}/api/simulation/config`, {
+    const res = await fetch(`${getApiBase()}/api/simulation/config`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
@@ -142,7 +153,7 @@ export default function DashboardPage() {
   };
 
   const handleDecision = async (approved: boolean, actionId?: number, note?: string) => {
-    const res = await fetch(`${API_BASE}/api/dss/decision`, {
+    const res = await fetch(`${getApiBase()}/api/dss/decision`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ approved, action_id: actionId, note: note || "" }),

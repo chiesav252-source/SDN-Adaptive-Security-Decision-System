@@ -4,7 +4,7 @@ services:
     runtime: docker
     rootDir: backend
     dockerfilePath: ./Dockerfile
-    plan: standard
+    plan: free # Change to 'standard' in production for 2GB RAM and no sleep
     healthCheckPath: /api/health
     envVars:
       - key: ALLOWED_ORIGINS
