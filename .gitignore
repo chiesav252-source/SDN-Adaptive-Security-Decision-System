@@ -19,7 +19,8 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Unrelated sibling folders in workspace root
+# Unrelated sibling folders & archive in workspace root
+sdn-adaptive-security-dss.zip
 dwcl-paascu-dashboard.zip
 dwcl-paascu-dashboard/
 gradesheet-generator/
