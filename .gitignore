@@ -1,0 +1,26 @@
+# Python
+backend/.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+npm-debug.log*
+
+# Environment & IDE
+.env
+.env.local
+.env.*.local
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Unrelated sibling folders in workspace root
+dwcl-paascu-dashboard.zip
+dwcl-paascu-dashboard/
+gradesheet-generator/
+payroll-pms/

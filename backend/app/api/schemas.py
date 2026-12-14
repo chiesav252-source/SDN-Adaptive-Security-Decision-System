@@ -1,0 +1,45 @@
+from __future__ import annotations
+
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field
+
+
+class SimulationControlRequest(BaseModel):
+    command: Literal["start", "pause", "reset", "step"]
+
+
+class AttackInjectionRequest(BaseModel):
+    attack_type: Literal[
+        "NORMAL",
+        "SYN_FLOOD",
+        "UDP_AMPLIFICATION",
+        "HTTP_FLOOD",
+        "PORT_SCAN",
+        "BOTNET_LATERAL",
+        "SLOWLORIS_STEALTH",
+    ] = "NORMAL"
+    intensity: float = Field(default=0.8, ge=0.0, le=1.0)
+    benign_burst: bool = False
+    scenario_mode: Literal["MANUAL", "MIXED"] = "MANUAL"
+
+
+class ConfigUpdateRequest(BaseModel):
+    agent: Optional[Literal["DQN", "PPO", "RULE_BASELINE", "STATIC"]] = None
+    decision_mode: Optional[Literal["AUTO_RL", "HUMAN_IN_THE_LOOP"]] = None
+    topology: Optional[
+        Literal[
+            "ENTERPRISE_3TIER",
+            "DATA_CENTER_SPINE_LEAF",
+            "ISP_BACKBONE_WAN",
+            "IOT_INDUSTRIAL_EDGE",
+            "CAMPUS_NETWORK",
+        ]
+    ] = None
+    tick_interval_ms: Optional[int] = Field(default=None, ge=250, le=5000)
+
+
+class DSSDecisionRequest(BaseModel):
+    approved: bool = True
+    action_id: Optional[int] = Field(default=None, ge=0, le=5)
+    note: str = ""
