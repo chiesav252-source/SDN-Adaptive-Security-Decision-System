@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.schemas import (
     AttackInjectionRequest,
     ConfigUpdateRequest,
+    CustomTopologyRequest,
     DSSDecisionRequest,
     SimulationControlRequest,
 )
@@ -294,6 +295,23 @@ async def update_config(req: ConfigUpdateRequest) -> Dict:
     if req.tick_interval_ms is not None:
         service.tick_interval_s = req.tick_interval_ms / 1000.0
 
+    payload = service.step_once()
+    await service.broadcast(payload)
+    return payload
+
+
+@app.post("/api/simulation/custom-topology")
+async def set_custom_topology(req: CustomTopologyRequest) -> Dict:
+    service.env.topology.set_custom_topology(
+        name=req.name,
+        description=req.description,
+        tier_labels=req.tier_labels,
+        dist_labels=req.dist_labels,
+        edge_labels=req.edge_labels,
+        zone_labels=req.zone_labels,
+        link_capacity_mbps=req.link_capacity_mbps,
+    )
+    service.env.topology.reset()
     payload = service.step_once()
     await service.broadcast(payload)
     return payload

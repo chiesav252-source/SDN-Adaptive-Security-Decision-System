@@ -297,6 +297,91 @@ class SDNTopology:
             SDNLink("cam-sv-hpc", "acc-srv", "hpc-db", 100.0, 1.0, "service"),
         ]
 
+    def set_custom_topology(
+        self,
+        name: str,
+        description: str = "",
+        tier_labels: List[str] | None = None,
+        dist_labels: List[str] | None = None,
+        edge_labels: List[str] | None = None,
+        zone_labels: List[str] | None = None,
+        link_capacity_mbps: float = 100.0,
+    ) -> None:
+        """Build a live custom 3-tier topology tailored to any university or organization."""
+        self.topology_id = "CUSTOM_TOPOLOGY"
+        self.name = (name or "Custom University Campus").strip()[:60]
+        self.description = (
+            description.strip()
+            if description
+            else f"Live customized SDN campus fabric for {self.name}."
+        )
+        t_labels = tier_labels if tier_labels and len(tier_labels) == 4 else [
+            "CAMPUS CORE",
+            "DISTRIBUTION",
+            "ACCESS SWITCHES",
+            "BUILDINGS & SERVICES",
+        ]
+        self.tier_labels = [str(t).upper()[:24] for t in t_labels]
+
+        d_lbls = dist_labels if dist_labels and len(dist_labels) == 3 else [
+            "Dist-Academic",
+            "Dist-Admin",
+            "Dist-DataCenter",
+        ]
+        e_lbls = edge_labels if edge_labels and len(edge_labels) == 3 else [
+            "Edge-WAN-GW",
+            "Edge-Student-LAN",
+            "Edge-Core-Apps",
+        ]
+        z_lbls = zone_labels if zone_labels and len(zone_labels) == 6 else [
+            "ISP / NREN Uplink",
+            "Guest Wi-Fi / BYOD",
+            "Student Buildings",
+            "IT / CS Labs",
+            "University LMS",
+            "Registrar & DB",
+        ]
+
+        cap = float(max(20.0, min(1000.0, link_capacity_mbps)))
+        nodes = [
+            SDNNode("cust-c1", "Core-Primary-1", "core", 0, 320, 70, tcam_capacity=2000, is_primary_core=True),
+            SDNNode("cust-c2", "Core-Clean-2", "core", 0, 580, 70, tcam_capacity=2000),
+            SDNNode("cust-d1", d_lbls[0][:22], "aggregation", 1, 200, 185, tcam_capacity=1200, is_primary_core=True),
+            SDNNode("cust-d2", d_lbls[1][:22], "aggregation", 1, 450, 185, tcam_capacity=1200),
+            SDNNode("cust-d3", d_lbls[2][:22], "aggregation", 1, 700, 185, tcam_capacity=1200),
+            SDNNode("cust-e1", e_lbls[0][:22], "edge", 2, 165, 305, tcam_capacity=1000, is_ingress_edge=True),
+            SDNNode("cust-e2", e_lbls[1][:22], "edge", 2, 450, 305, tcam_capacity=1000),
+            SDNNode("cust-e3", e_lbls[2][:22], "edge", 2, 735, 305, tcam_capacity=1000),
+            SDNNode("cust-z1", z_lbls[0][:22], "external", 3, 105, 420, tcam_capacity=500),
+            SDNNode("cust-z2", z_lbls[1][:22], "external", 3, 240, 420, tcam_capacity=500, is_attacker_source=True),
+            SDNNode("cust-z3", z_lbls[2][:22], "host", 3, 390, 420, tcam_capacity=600),
+            SDNNode("cust-z4", z_lbls[3][:22], "host", 3, 525, 420, tcam_capacity=600, is_lateral_target=True),
+            SDNNode("cust-z5", z_lbls[4][:22], "server", 3, 675, 420, tcam_capacity=800, is_critical_service=True),
+            SDNNode("cust-z6", z_lbls[5][:22], "server", 3, 805, 420, tcam_capacity=800, is_critical_service=True),
+        ]
+        self.nodes = {n.id: n for n in nodes}
+        self.links = [
+            SDNLink("cu-c1-d1", "cust-c1", "cust-d1", cap, 1.8, "primary_core"),
+            SDNLink("cu-c1-d2", "cust-c1", "cust-d2", cap, 2.0, "primary_core"),
+            SDNLink("cu-c1-d3", "cust-c1", "cust-d3", cap, 1.8, "primary_core"),
+            SDNLink("cu-c2-d1", "cust-c2", "cust-d1", cap, 2.2, "backup", is_backup=True),
+            SDNLink("cu-c2-d2", "cust-c2", "cust-d2", cap, 2.4, "backup", is_backup=True),
+            SDNLink("cu-c2-d3", "cust-c2", "cust-d3", cap, 2.0, "backup", is_backup=True),
+            SDNLink("cu-d1-e1", "cust-d1", "cust-e1", cap * 0.9, 1.6, "ingress"),
+            SDNLink("cu-d1-e2", "cust-d1", "cust-e2", cap * 0.8, 1.8, "primary_core"),
+            SDNLink("cu-d2-e1", "cust-d2", "cust-e1", cap * 0.8, 2.0, "backup", is_backup=True),
+            SDNLink("cu-d2-e2", "cust-d2", "cust-e2", cap * 0.8, 1.5, "internal"),
+            SDNLink("cu-d2-e3", "cust-d2", "cust-e3", cap * 0.8, 1.8, "service"),
+            SDNLink("cu-d3-e2", "cust-d3", "cust-e2", cap * 0.8, 2.0, "backup", is_backup=True),
+            SDNLink("cu-d3-e3", "cust-d3", "cust-e3", cap, 1.2, "service"),
+            SDNLink("cu-e1-z1", "cust-e1", "cust-z1", cap, 2.5, "ingress"),
+            SDNLink("cu-e1-z2", "cust-e1", "cust-z2", cap * 0.8, 3.0, "ingress"),
+            SDNLink("cu-e2-z3", "cust-e2", "cust-z3", cap * 0.7, 1.2, "internal"),
+            SDNLink("cu-e2-z4", "cust-e2", "cust-z4", cap * 0.7, 1.2, "internal"),
+            SDNLink("cu-e3-z5", "cust-e3", "cust-z5", cap, 1.0, "service"),
+            SDNLink("cu-e3-z6", "cust-e3", "cust-z6", cap, 1.0, "service"),
+        ]
+
     def reset(self) -> None:
         for node in self.nodes.values():
             node.tcam_used = 45

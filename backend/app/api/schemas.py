@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -43,3 +43,13 @@ class DSSDecisionRequest(BaseModel):
     approved: bool = True
     action_id: Optional[int] = Field(default=None, ge=0, le=5)
     note: str = ""
+
+
+class CustomTopologyRequest(BaseModel):
+    name: str = Field(default="Custom University Campus", min_length=2, max_length=60)
+    description: str = ""
+    tier_labels: Optional[List[str]] = Field(default=None, min_length=4, max_length=4)
+    dist_labels: Optional[List[str]] = Field(default=None, min_length=3, max_length=3)
+    edge_labels: Optional[List[str]] = Field(default=None, min_length=3, max_length=3)
+    zone_labels: Optional[List[str]] = Field(default=None, min_length=6, max_length=6)
+    link_capacity_mbps: float = Field(default=100.0, ge=20.0, le=1000.0)

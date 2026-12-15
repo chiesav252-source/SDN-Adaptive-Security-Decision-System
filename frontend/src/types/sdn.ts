@@ -90,7 +90,8 @@ export type TopologyPresetId =
   | "DATA_CENTER_SPINE_LEAF"
   | "ISP_BACKBONE_WAN"
   | "IOT_INDUSTRIAL_EDGE"
-  | "CAMPUS_NETWORK";
+  | "CAMPUS_NETWORK"
+  | "CUSTOM_TOPOLOGY";
 
 export interface TopologyPresetInfo {
   id: TopologyPresetId;

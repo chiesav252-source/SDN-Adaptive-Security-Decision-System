@@ -115,3 +115,15 @@ def test_fastapi_endpoints() -> None:
         assert t_res.json()["topology"]["id"] == topo_id
         assert len(t_res.json()["topology"]["nodes"]) >= 12
         assert len(t_res.json()["topology"]["links"]) >= 16
+
+    cust_res = client.post(
+        "/api/simulation/custom-topology",
+        json={
+            "name": "Partner State University",
+            "zone_labels": ["PLDT/NREN", "Guest WiFi", "CCS Bldg", "Engg Hall", "Student Portal", "Registrar DB"],
+            "link_capacity_mbps": 150.0,
+        },
+    )
+    assert cust_res.status_code == 200
+    assert cust_res.json()["topology"]["id"] == "CUSTOM_TOPOLOGY"
+    assert cust_res.json()["topology"]["name"] == "Partner State University"

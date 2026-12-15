@@ -9,9 +9,11 @@ import {
   Play,
   RotateCcw,
   Shield,
+  SlidersHorizontal,
   StepForward,
   Zap,
 } from "lucide-react";
+import { CustomTopologyModal } from "@/components/CustomTopologyModal";
 import { DSSPanel } from "@/components/DSSPanel";
 import { EvaluationView } from "@/components/EvaluationView";
 import { TelemetryCharts } from "@/components/TelemetryCharts";
@@ -49,6 +51,7 @@ export default function DashboardPage() {
   const [wsConnected, setWsConnected] = useState(false);
   const [intensity, setIntensity] = useState(0.82);
   const [benignBurst, setBenignBurst] = useState(false);
+  const [customModalOpen, setCustomModalOpen] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
 
@@ -162,6 +165,22 @@ export default function DashboardPage() {
       const json = await res.json();
       if (json.state) setData(json.state);
     }
+  };
+
+  const applyCustomTopology = async (payload: {
+    name: string;
+    description: string;
+    dist_labels: string[];
+    edge_labels: string[];
+    zone_labels: string[];
+    link_capacity_mbps: number;
+  }) => {
+    const res = await fetch(`${getApiBase()}/api/simulation/custom-topology`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) setData(await res.json());
   };
 
   return (
@@ -317,11 +336,14 @@ export default function DashboardPage() {
 
                   <select
                     value={data.simulation.topology_id || data.topology.id || "ENTERPRISE_3TIER"}
-                    onChange={(e) =>
-                      updateConfig({
-                        topology: e.target.value as TopologyPresetId,
-                      })
-                    }
+                    onChange={(e) => {
+                      const val = e.target.value as TopologyPresetId;
+                      if (val === "CUSTOM_TOPOLOGY") {
+                        setCustomModalOpen(true);
+                      } else {
+                        updateConfig({ topology: val });
+                      }
+                    }}
                     className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-emerald-300"
                   >
                     {(data.simulation.available_topologies || [
@@ -335,7 +357,20 @@ export default function DashboardPage() {
                         Testbed: {t.name}
                       </option>
                     ))}
+                    {data.topology.id === "CUSTOM_TOPOLOGY" && (
+                      <option value="CUSTOM_TOPOLOGY">
+                        Custom: {data.topology.name}
+                      </option>
+                    )}
                   </select>
+
+                  <button
+                    onClick={() => setCustomModalOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-950/40 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/50"
+                    title="Customize topology labels for any University Campus"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" /> Customize Campus
+                  </button>
                 </div>
               </div>
 
@@ -535,6 +570,12 @@ export default function DashboardPage() {
           </div>
         )}
       </main>
+
+      <CustomTopologyModal
+        open={customModalOpen}
+        onClose={() => setCustomModalOpen(false)}
+        onApply={applyCustomTopology}
+      />
     </div>
   );
 }
